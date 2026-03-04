@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Morse Code Translator — Terjemahan Sandi Morse</title>
+    <meta
+      name="description"
+      content="Konversi dan dengarkan sandi Morse dengan mudah."
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Inter:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      :root {
+        --bg: #0a0a0a;
+        --card: #1a1a1a;
+        --text: #ededed;
+        --dim: #737373;
+        --line: #262626;
+        --lime: #84cc16;
+        --font: "Inter", sans-serif;
+        --mono: "Share Tech Mono", monospace;
+      }
+      body {
+        font-family: var(--font);
+        background: var(--bg);
+        color: var(--text);
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: clamp(16px, 4vw, 32px);
+      }
+      .container {
+        max-width: 800px;
+        width: 100%;
+      }
+      header {
+        text-align: center;
+        margin-bottom: 24px;
+      }
+      .badge {
+        font-family: var(--mono);
+        font-size: 10px;
+        color: var(--lime);
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        display: inline-block;
+        margin-bottom: 8px;
+        border: 1px solid var(--lime);
+        padding: 4px 12px;
+      }
+      h1 {
+        font-family: var(--mono);
+        font-size: clamp(28px, 6vw, 42px);
+        font-weight: 400;
+        letter-spacing: -1px;
+      }
+      h1 span {
+        color: var(--lime);
+      }
+
+      .nav {
+        display: flex;
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 6px;
+        margin-bottom: 24px;
+        width: fit-content;
+        margin-left: auto;
+        margin-right: auto;
+      }
+      .nav-item {
+        padding: 8px 24px;
+        font-size: 14px;
+        font-weight: 500;
+        cursor: pointer;
+        border-radius: 8px;
+        transition: all 0.2s;
+      }
+      .nav-item.active {
+        background: var(--lime);
+        color: #000;
+      }
+
+      .workspace {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 24px;
+      }
+      @media (min-width: 600px) {
+        .workspace {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+
+      .panel {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+      .p-head {
+        padding: 12px 16px;
+        background: #141414;
+        border-bottom: 1px solid var(--line);
+        font-size: 13px;
+        font-weight: 600;
+        display: flex;
+        justify-content: space-between;
+        color: var(--lime);
+        font-family: var(--mono);
+      }
+      textarea {
+        width: 100%;
+        min-height: 220px;
+        padding: 20px;
+        background: transparent;
+        border: none;
+        color: var(--text);
+        font-family: var(--font);
+        font-size: 16px;
+        line-height: 1.6;
+        outline: none;
+        resize: vertical;
+      }
+      .panel:nth-child(2) textarea {
+        font-family: var(--mono);
+        font-size: 24px;
+        letter-spacing: 2px;
+        color: var(--lime);
+      }
+
+      .controls {
+        grid-column: 1/-1;
+        display: flex;
+        justify-content: center;
+        gap: 12px;
+      }
+      .btn {
+        padding: 12px 32px;
+        background: var(--card);
+        border: 1px solid var(--line);
+        color: var(--text);
+        border-radius: 8px;
+        font-family: var(--mono);
+        font-size: 14px;
+        cursor: pointer;
+        transition: all 0.2s;
+        text-transform: uppercase;
+      }
+      .btn:hover {
+        border-color: var(--lime);
+        color: var(--lime);
+      }
+      .btn-primary {
+        background: var(--lime);
+        color: #000;
+        border-color: var(--lime);
+      }
+      .btn-primary:hover {
+        background: #65a30d;
+        color: #000;
+      }
+
+      .flash {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: #fff;
+        opacity: 0;
+        pointer-events: none;
+        z-index: 999;
+        transition: opacity 0.05s;
+      }
+      .flash.active {
+        opacity: 1;
+      }
+
+      footer {
+        text-align: center;
+        font-size: 11px;
+        color: var(--dim);
+        margin-top: 40px;
+        font-family: var(--mono);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="flash" id="flash"></div>
+    <div class="container">
+      <header>
+        <div class="badge">#100 TEKS & SANDI</div>
+        <h1>Morse <span>Code</span></h1>
+      </header>
+
+      <div class="nav">
+        <div class="nav-item active" id="tab0" onclick="setMode(0)">
+          Teks ke Morse
+        </div>
+        <div class="nav-item" id="tab1" onclick="setMode(1)">Morse ke Teks</div>
+      </div>
+
+      <div class="workspace">
+        <div class="panel">
+          <div class="p-head" id="hInp">INPUT TEKS</div>
+          <textarea
+            id="inp"
+            placeholder="Ketik pesan..."
+            oninput="convert()"
+          ></textarea>
+        </div>
+        <div class="panel">
+          <div class="p-head" id="hOut">OUTPUT MORSE</div>
+          <textarea id="out" readonly></textarea>
+        </div>
+
+        <div class="controls">
+          <button class="btn" onclick="copy()">Copy</button>
+          <button class="btn btn-primary" id="btnPlay" onclick="play()">
+            ▶ Audio/Flash
+          </button>
+        </div>
+      </div>
+
+      <footer>&copy; 2026 LAST PROJECT: MORSE TRANSLATOR</footer>
+    </div>
+
+    <script>
+      const dict = {
+        A: ".-",
+        B: "-...",
+        C: "-.-.",
+        D: "-..",
+        E: ".",
+        F: "..-.",
+        G: "--.",
+        H: "....",
+        I: "..",
+        J: ".---",
+        K: "-.-",
+        L: ".-..",
+        M: "--",
+        N: "-.",
+        O: "---",
+        P: ".--.",
+        Q: "--.-",
+        R: ".-.",
+        S: "...",
+        T: "-",
+        U: "..-",
+        V: "...-",
+        W: ".--",
+        X: "-..-",
+        Y: "-.--",
+        Z: "--..",
+        0: "-----",
+        1: ".----",
+        2: "..---",
+        3: "...--",
+        4: "....-",
+        5: ".....",
+        6: "-....",
+        7: "--...",
+        8: "---..",
+        9: "----.",
+        ".": ".-.-.-",
+        ",": "--..--",
+        "?": "..--..",
+        "'": ".----.",
+        "!": "-.-.--",
+        "/": "-..-.",
+        "(": "-.--.",
+        ")": "-.--.-",
+        "&": ".-...",
+        ":": "---...",
+        ";": "-.-.-.",
+        "=": "-...-",
+        "+": ".-.-.",
+        "-": "-....-",
+        _: "..--.-",
+        '"': ".-..-.",
+        $: "...-..-",
+        "@": ".--.-.",
+      };
+      const revDict = {};
+      for (let k in dict) revDict[dict[k]] = k;
+
+      let mode = 0; // 0=text->morse, 1=morse->text
+      const inp = document.getElementById("inp"),
+        out = document.getElementById("out"),
+        tab0 = document.getElementById("tab0"),
+        tab1 = document.getElementById("tab1"),
+        hInp = document.getElementById("hInp"),
+        hOut = document.getElementById("hOut"),
+        flash = document.getElementById("flash"),
+        btnPlay = document.getElementById("btnPlay");
+      let audioCtx = null;
+
+      function setMode(m) {
+        mode = m;
+        if (m === 0) {
+          tab0.className = "nav-item active";
+          tab1.className = "nav-item";
+          hInp.textContent = "INPUT TEKS";
+          hOut.textContent = "OUTPUT MORSE";
+          btnPlay.style.display = "inline-block";
+        } else {
+          tab1.className = "nav-item active";
+          tab0.className = "nav-item";
+          hInp.textContent = "INPUT MORSE (Gunakan . dan -)";
+          hOut.textContent = "OUTPUT TEKS";
+          btnPlay.style.display = "none";
+        }
+        inp.value = "";
+        out.value = "";
+      }
+
+      function convert() {
+        const str = inp.value.toUpperCase();
+        if (mode === 0) {
+          let res = "";
+          for (let i = 0; i < str.length; i++) {
+            if (str[i] === " ") res += " / ";
+            else if (dict[str[i]]) res += dict[str[i]] + " ";
+          }
+          out.value = res.trim();
+        } else {
+          let res = "";
+          const words = str.split(" / ");
+          for (let w of words) {
+            const chars = w.trim().split(" ");
+            for (let c of chars) if (revDict[c]) res += revDict[c];
+            res += " ";
+          }
+          out.value = res.trim();
+        }
+      }
+
+      function copy() {
+        navigator.clipboard.writeText(out.value);
+        alert("Disalin!");
+      }
+
+      // Audio Engine for Morse
+      function play() {
+        if (mode !== 0 || !out.value) return;
+        if (!audioCtx)
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        const dotLen = 120; // ms
+        const morse = out.value;
+        let time = audioCtx.currentTime;
+
+        for (let i = 0; i < morse.length; i++) {
+          const c = morse[i];
+          if (c === ".") {
+            beep(time, time + dotLen / 1000);
+            time += (dotLen / 1000) * 2;
+          } else if (c === "-") {
+            beep(time, time + (dotLen * 3) / 1000);
+            time += (dotLen * 3) / 1000 + dotLen / 1000;
+          } else if (c === " ") {
+            time += (dotLen / 1000) * 2;
+          } // char boundary
+          else if (c === "/") {
+            time += (dotLen / 1000) * 4;
+          } // word boundary
+        }
+      }
+
+      function beep(start, end) {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(600, start);
+
+        // Envelope to prevent clicking
+        gain.gain.setValueAtTime(0, start);
+        gain.gain.linearRampToValueAtTime(0.5, start + 0.01);
+        gain.gain.linearRampToValueAtTime(0.5, end - 0.01);
+        gain.gain.linearRampToValueAtTime(0, end);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(start);
+        osc.stop(end);
+
+        // Visual Flash sync using setTimeout
+        const delay = (start - audioCtx.currentTime) * 1000;
+        const dur = (end - start) * 1000;
+        setTimeout(() => {
+          flash.classList.add("active");
+        }, delay);
+        setTimeout(() => {
+          flash.classList.remove("active");
+        }, delay + dur);
+      }
+    </script>
+  </body>
+</html>
